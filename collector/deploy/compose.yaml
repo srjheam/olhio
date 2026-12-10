@@ -1,0 +1,31 @@
+# A Collector for one Customer. Copy .env.example to .env, then run: docker compose up -d
+# Pair it with the code from the bot: docker compose exec collector collector pair <code> <address>
+name: collector
+
+services:
+  collector:
+    # latest: the Collector updates its plugins itself, and a new image is a small change.
+    image: ghcr.io/${GHCR_OWNER:?}/collector:latest
+    restart: unless-stopped
+    # Chromium needs a big /dev/shm. Set no mem_limit: the browser peaks when it loads a page.
+    shm_size: 1g
+    # Chromium leaves orphan child processes. Docker's init (tini) reaps them.
+    init: true
+    # The Collector starts as root. It gives each plugin its own user, and it needs only
+    # these three capabilities.
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, CHOWN]
+    # Docker's default profile plus user namespaces, so Chromium keeps its own sandbox.
+    security_opt:
+      - seccomp=./chrome.json
+    environment:
+      TZ: ${TZ:-UTC}
+      LANG: ${LANG:-C.UTF-8}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      CONFIG_FILE: /etc/collector/collector.yaml
+    volumes:
+      - state:/var/lib/collector
+      - ./collector.yaml:/etc/collector/collector.yaml:ro
+
+volumes:
+  state:

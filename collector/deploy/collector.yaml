@@ -1,0 +1,9 @@
+# The settings of the Collector. See the Collector configuration page for each key.
+
+# Jobs at the same time on this Collector, at least 1. Keep 1 on a machine with 2 GB of RAM.
+max_jobs: 1
+
+# A section for each plugin. The plugin gets its section as JSON.
+# plugin_config:
+#   olx-br:
+#     some_setting: 1
