@@ -14,7 +14,7 @@ PLUGIN_BACKUP_KEY  = Jymp+0UvccW/rRbs7tcLvQlM0DHLU/+pIp2WD7sNWCQ=
 MCP_SSH            = olhio-mcp@olhio.duckdns.org
 MCP_HOST_KEY       = SHA256:aBEO9TZH3CZageBReUp+PJWv0tLXf9Zo5rnn7F3oj0I # SHA256 fingerprint of the ed25519 host key of the MCP_SSH host
 OWNER_CONTACT      = @srjheam on Telegram
-PLATFORMS          = linux/amd64, linux/arm64
+PLATFORMS          = linux/amd64   # shortcut: the plugins are for amd64 only (ticket 08); add linux/arm64 after ticket 08
 ```
 
 ## Rules
@@ -39,7 +39,7 @@ Run these checks:
 * `uname -sm`: the CPU must match `PLATFORMS` (`x86_64` is amd64, `aarch64` or `arm64` is arm64). On Windows, the person must work in WSL2: run `wsl --install` in PowerShell as administrator, restart, then open the Ubuntu terminal.
 * `docker version` and `docker compose version`. If Docker is missing, give the person the link `https://docs.docker.com/engine/install/` (Linux) or `https://docs.docker.com/desktop/` (macOS, Windows), and help with the steps of that page.
 * On Linux: `free -m`. The `available` value must be at least 4000 (MB). The browser of the Collector uses up to 1.5 GB.
-* On Linux: `sysctl user.max_user_namespaces kernel.apparmor_restrict_unprivileged_userns`. The first value must be more than 0. If the second value is `1`, AppArmor blocks the sandbox of the browser. Tell the person: the commands below let all programs of this computer make user namespaces again, which is the default of most Linux systems. Then ask, and run:
+* On Linux: `sysctl user.max_user_namespaces kernel.apparmor_restrict_unprivileged_userns`. The first value must be more than 0. On WSL2 and on some other kernels, the second key does not exist: `sysctl` shows "cannot stat" and exits with 1. That is correct, and no change is necessary. If the second value is `1`, AppArmor blocks the sandbox of the browser. Tell the person: the commands below let all programs of this computer make user namespaces again, which is the default of most Linux systems. Then ask, and run:
 
   ```
   echo 'kernel.apparmor_restrict_unprivileged_userns = 0' | sudo tee /etc/sysctl.d/60-userns.conf
@@ -62,7 +62,7 @@ cp .env.example .env
 
 Ask the person for the time zone, for example `America/Sao_Paulo`. In `.env`, set `GHCR_OWNER=srjheam` (the owner part of `COLLECTOR_IMAGE`) and `TZ`.
 
-Run all the `docker compose` commands below in `~/olhio`.
+Run all the `docker compose` commands below in `~/olhio`. The compose file sets the project name `collector`, so one machine runs only one Collector. If `docker compose ls` already shows a project `collector`, stop and ask the person.
 
 ### 4. Start
 
@@ -71,7 +71,7 @@ docker compose pull && docker compose up -d
 docker compose ps
 ```
 
-Wait until `collector` shows `Up`. The logs show two warnings: no plugin, and not paired. These warnings are correct now. The status becomes `healthy` only after step 6.
+The status of `collector` must start with `Up`. It shows `Up (health: starting)` for approximately three minutes, then `Up (unhealthy)`. Both are correct now. Do not wait for `healthy`. If the status is `Restarting` or `Exited`, show `docker compose logs --tail 50 collector` and stop. The logs show two warnings: no plugin, and not paired. These warnings are correct now. The status becomes `healthy` only after step 6.
 
 ### 5. Telegram (needs `BOT`)
 
@@ -130,15 +130,15 @@ With MCP, you (the agent) can read and make saved searches for the person. Ask i
 2. The code of the next step works for only 15 minutes. Tell the person to do the next two steps when the owner is online.
 3. The person sends `/link_code` to the bot.
 4. At once, the person sends the text of `~/.ssh/olhio.pub` and the code to `OWNER_CONTACT` in a private Telegram message. If the code expires first, do step 3 again.
-5. Wait until the owner says yes.
-6. Check the host key of the server. Take the host from `MCP_SSH` (the part after `olhio-mcp@`). Run:
+5. You cannot see the chat with the owner. Tell the person to tell you when the owner confirms. Wait for the answer of the person.
+6. Check the host key of the server. Take the host from `MCP_SSH` (the part after `olhio-mcp@`). Run `mktemp`. It prints the path of a new empty file: use it as `<file>`. Then run:
 
    ```
-   ssh-keyscan -t ed25519 <host> > /tmp/olhio-hostkey
-   ssh-keygen -lf /tmp/olhio-hostkey
+   ssh-keyscan -t ed25519 <host> > <file>
+   ssh-keygen -lf <file>
    ```
 
-   If the `SHA256:...` value is the same as `MCP_HOST_KEY`, ask the person, then run `cat /tmp/olhio-hostkey >> ~/.ssh/known_hosts`. If it is different, stop and tell the person to ask the owner.
+   If the `SHA256:...` value is the same as `MCP_HOST_KEY`, ask the person, then run `cat <file> >> ~/.ssh/known_hosts`. If it is different, tell the person to ask the owner. In the two cases, run `rm <file>`. If it is different, stop after that.
 7. Add the server. In Claude Code, run this command. In another agent, add a stdio MCP server with the same `ssh` command.
 
    ```
