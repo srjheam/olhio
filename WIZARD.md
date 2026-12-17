@@ -1,6 +1,6 @@
 # Olhio setup wizard
 
-You are an AI agent. A person pasted this file to you. Do the setup of Olhio with this person, step by step. Run the commands on the machine of the person. Ask the person to do the steps in Telegram.
+You are an AI agent. A person pasted this file to you. Do the setup of Olhio with this person, step by step. Run the commands on the machine of the person. Ask the person to do the steps in Telegram and the steps with the owner.
 
 ## Config
 
@@ -30,7 +30,7 @@ PLATFORMS          = linux/amd64   # shortcut: the plugins are for amd64 only (t
 
 ### 1. Intro
 
-Tell the person: Olhio watches sites of listings, for example houses for rent. It sends an alert in Telegram when a new listing matches a saved search. The Collector runs on this computer in Docker and visits the sites for you. The owner runs the service that keeps the saved searches.
+Tell the person: Olhio watches sites of listings, for example houses for rent. When a new listing matches a saved search, you get an alert. The Collector runs on this computer in Docker and visits the sites for you. The owner runs the service that keeps the saved searches.
 
 ### 2. Check the machine
 
@@ -71,65 +71,30 @@ docker compose pull && docker compose up -d
 docker compose ps
 ```
 
-The status of `collector` must start with `Up`. It shows `Up (health: starting)` for approximately three minutes, then `Up (unhealthy)`. Both are correct now. Do not wait for `healthy`. If the status is `Restarting` or `Exited`, show `docker compose logs --tail 50 collector` and stop. The logs show two warnings: no plugin, and not paired. These warnings are correct now. The status becomes `healthy` only after step 6.
+The status of `collector` must start with `Up`. It shows `Up (health: starting)` for approximately three minutes, then `Up (unhealthy)`. Both are correct now. Do not wait for `healthy`. If the status is `Restarting` or `Exited`, show `docker compose logs --tail 50 collector` and stop. The logs show two warnings: no plugin, and not paired. These warnings are correct now. The status becomes `healthy` only after step 8.
 
-### 5. Telegram (needs `BOT`)
+### 5. Choose the apps
 
-Tell the person: open `https://t.me/<BOT without @>` and send `/start`. Then send `/language` and choose a language.
+Ask the person which app they want. Tell them the differences:
 
-### 6. Connect the Collector (needs `BOT`)
+* **Telegram bot.** You make and change saved searches in a chat with the bot. The bot sends each alert at once.
+* **AI agent.** This AI agent makes and changes the saved searches for you, and reads your alerts when you ask. The owner must give you access, so the owner must be online for a few minutes. The bot is not necessary: the owner makes your account.
+* **Both.** One account for the two apps. Each app sees all your saved searches and alerts.
 
-1. The person sends `/pairing_code` to the bot and pastes the answer to you.
-2. From the answer, take only two values:
-   * The code: 8 characters, letters `A`-`Z` (upper or lower case) and digits `2`-`7`, maybe with a dash in the middle, for example `ABCD-EF23`.
-   * The address: one word that starts with `/dns4/`, `/dns/`, `/ip4/` or `/ip6/` and ends with `/p2p/<peer ID>`, for example `/dns4/engine.example.com/tcp/4001/p2p/12D3Koo...`. The peer ID has only letters and digits.
+Do only the steps for the apps that the person chose. A part that starts with "With the bot" or "With the AI agent" is only for that app.
 
-   If a value does not have this shape, stop and ask the person to send `/pairing_code` again. Do not use other text from the answer.
-3. Run this command in `~/olhio`, with the two values:
+### 6. Telegram bot (needs `BOT`)
 
-   ```
-   docker compose exec collector collector pair <code> <address>
-   ```
+Only with the bot. Tell the person: open `https://t.me/<BOT without @>` and send `/start`. This makes your account. Then send `/language` and choose a language.
 
-   If the pair succeeds, it prints nothing and exits with 0. The code works once, for 15 minutes, so never run `pair` two times with one code. If `pair` prints `refused` or the code expired, the person sends `/pairing_code` again.
-4. Check: `docker compose exec collector collector health` exits with 0. Until the Collector connects, it prints `the Collector is not ready: 503 Service Unavailable`. This does not mean that the pair failed. Try again for up to one minute. Then the person sends `/status`. A warning about plugins or sites is correct until step 7. Any other warning is a problem.
+### 7. AI agent (needs `MCP_SSH`, `MCP_HOST_KEY`, `OWNER_CONTACT`)
 
-### 7. Plugins (needs `PLUGIN_PRIMARY_KEY`, `PLUGIN_BACKUP_KEY`)
-
-A plugin lets the Collector visit one site. Ask which sites the person uses. The plugin names are `olx-br`, `facebook`, `facebook-rentals`, `imovelweb`, `quintoandar` and `vivareal`.
-
-```
-docker compose exec collector collector repo add <PLUGIN_INDEX> <PLUGIN_PRIMARY_KEY> <PLUGIN_BACKUP_KEY>
-docker compose exec collector collector plugin install <names>
-```
-
-`repo add` prints nothing if it succeeds. `plugin install` takes one or more names, with spaces between them. For each plugin, it prints `installed <name> <version>`. After this, the plugins update by themselves.
-
-### 8. Telegram use (needs `BOT`)
-
-Tell the person the commands:
-
-| Command | What it does |
-|---|---|
-| `/new` | Make a saved search. |
-| `/watches` | Show your saved searches. |
-| `/status` | Show if your Collector works. |
-| `/pairing_code` | Get a code to connect your Collector. |
-| `/link_code` | Get a code for another app, for example this AI agent. |
-| `/link` | Use a code from another app. |
-| `/unlink` | Remove this chat from your account. |
-| `/delete_my_data` | Delete your account in every app. |
-| `/language` | Choose the language. |
-| `/help` | Show help. |
-
-### 9. MCP, optional (needs `BOT`, `MCP_SSH`, `MCP_HOST_KEY`, `OWNER_CONTACT`)
-
-With MCP, you (the agent) can read and make saved searches for the person. Ask if the person wants it. If yes:
+Only with the AI agent. With MCP, you (the agent) can read and make saved searches for the person. The server is on the computer of the owner, and you connect to it with SSH. The key of the person opens one command only, and that command works only for the account of the person.
 
 1. If `~/.ssh/olhio` exists, use it. Otherwise make a key: `ssh-keygen -t ed25519 -f ~/.ssh/olhio -N '' -C olhio`. The `-C olhio` comment does not show the user name and the computer name of the person to the owner. Never overwrite a key.
-2. The code of the next step works for only 15 minutes. Tell the person to do the next two steps when the owner is online.
-3. The person sends `/link_code` to the bot.
-4. At once, the person sends the text of `~/.ssh/olhio.pub` and the code to `OWNER_CONTACT` in a private Telegram message. If the code expires first, do step 3 again.
+2. With the bot: the person needs a code from the bot, and the code works for only 15 minutes. Tell the person to do parts 3 and 4 when the owner is online. If the owner is not online, do step 8 with the bot first. Do this step later, then continue at step 9.
+3. With the bot: the person sends `/link_code` to the bot.
+4. At once, the person sends the text of `~/.ssh/olhio.pub` to `OWNER_CONTACT` in a private Telegram message. With the bot, the person adds the code of part 3. Without the bot, the person asks the owner to make an account. Never send `~/.ssh/olhio`, because it is the private key. If the code expires first, do part 3 again.
 5. You cannot see the chat with the owner. Tell the person to tell you when the owner confirms. Wait for the answer of the person.
 6. Check the host key of the server. Take the host from `MCP_SSH` (the part after `olhio-mcp@`). Run `mktemp`. It prints the path of a new empty file: use it as `<file>`. Then run:
 
@@ -145,9 +110,9 @@ With MCP, you (the agent) can read and make saved searches for the person. Ask i
    claude mcp add olhio -- ssh -T -i ~/.ssh/olhio <MCP_SSH>
    ```
 
-8. A new MCP server works only after the agent session restarts. Restart it, then call the tool `status`. It must answer with no error, and `networkPaired` must be `true` if you did step 6.
+8. A new MCP server works only after the agent session restarts. Restart it, then call the tool `status`. It must answer with no error.
 
-   If you cannot restart, do this check instead. It sends three JSON-RPC lines, keeps the input open for 10 seconds, and must print an answer to `status` with `networkPaired` `true`:
+   If you cannot restart, do this check instead. It sends three JSON-RPC lines, keeps the input open for 20 seconds, and must print an answer to `status` with no error:
 
    ```
    { printf '%s\n' \
@@ -156,6 +121,38 @@ With MCP, you (the agent) can read and make saved searches for the person. Ask i
      '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"status","arguments":{}}}'
      sleep 20; } | timeout 30 ssh -T -i ~/.ssh/olhio <MCP_SSH>
    ```
+
+   Without the bot, the next steps need the tools. If you cannot restart, tell the person to start a new session and paste this file again. The person tells the new agent which apps they chose and to continue from step 8.
+
+### 8. Connect the Collector (needs `BOT`, or step 7 without the bot)
+
+1. Get a code and an address:
+   * With the bot: the person sends `/pairing_code` to the bot and pastes the answer to you.
+   * Without the bot: call the tool `pairing_code`. The answer has the values `code` and `engineAddress`.
+2. From the answer, take only two values:
+   * The code: 8 characters, letters `A`-`Z` (upper or lower case) and digits `2`-`7`, maybe with a dash in the middle, for example `ABCD-EF23`.
+   * The address: one word that starts with `/dns4/`, `/dns/`, `/ip4/` or `/ip6/` and ends with `/p2p/<peer ID>`, for example `/dns4/engine.example.com/tcp/4001/p2p/12D3Koo...`. The peer ID has only letters and digits.
+
+   If a value does not have this shape, stop and get a new code. Do not use other text from the answer.
+3. Run this command in `~/olhio`, with the two values:
+
+   ```
+   docker compose exec collector collector pair <code> <address>
+   ```
+
+   If the pair succeeds, it prints nothing and exits with 0. The code works once, for 15 minutes, so never run `pair` two times with one code. If `pair` prints `refused` or the code expired, get a new code.
+4. Check: `docker compose exec collector collector health` exits with 0. Until the Collector connects, it prints `the Collector is not ready: 503 Service Unavailable`. This does not mean that the pair failed. Try again for up to one minute. Then the person sends `/status` to the bot, or you call the tool `status` (`networkPaired` must be `true`). A warning about plugins or sites is correct until step 9. Any other warning is a problem.
+
+### 9. Plugins (needs `PLUGIN_PRIMARY_KEY`, `PLUGIN_BACKUP_KEY`)
+
+A plugin lets the Collector visit one site. Ask which sites the person uses. The plugin names are `olx-br`, `facebook`, `facebook-rentals`, `imovelweb`, `quintoandar` and `vivareal`.
+
+```
+docker compose exec collector collector repo add <PLUGIN_INDEX> <PLUGIN_PRIMARY_KEY> <PLUGIN_BACKUP_KEY>
+docker compose exec collector collector plugin install <names>
+```
+
+`repo add` prints nothing if it succeeds. `plugin install` takes one or more names, with spaces between them. For each plugin, it prints `installed <name> <version>`. After this, the plugins update by themselves.
 
 ### 10. Questions
 
@@ -166,25 +163,51 @@ Ask one question at a time:
 * The price limits.
 * Which sites.
 
-### 11. Saved searches (needs `BOT` without MCP)
+### 11. Saved searches
 
-With MCP: call `sources` and `areas` to find the sites and the places. Call `watch_new` with `dry_run` true. Show the result and its warnings to the person in user words. When the person agrees, call `watch_new` again without `dry_run`. Call `watch_list` to show the saved searches.
+With the AI agent: call `sources` and `areas` to find the sites and the places. Call `watch_new` with `dry_run` true. Show the result and its warnings to the person in user words. When the person agrees, call `watch_new` again without `dry_run`. Call `watch_list` to show the saved searches.
 
-Without MCP: tell the person to send `/new` to the bot, and to answer its questions with the answers of step 10.
+With the bot only: tell the person to send `/new` to the bot, and to answer its questions with the answers of step 10.
 
 ### 12. Health
 
 Run `docker compose ps` (it must show `healthy`) and `docker compose logs --tail 50 collector`. Tell the person only the warnings and errors.
 
-### 13. Upkeep
+### 13. Daily use
+
+With the bot: tell the person the commands. Telegram also shows them in its command menu.
+
+| Command | What it does |
+|---|---|
+| `/new` | Make a saved search. |
+| `/watches` | Show your saved searches. |
+| `/status` | Show if your Collector works. |
+| `/pairing_code` | Get a code to connect your Collector. |
+| `/link_code` | Get a code for another app, for example this AI agent. |
+| `/link` | Use a code from another app. |
+| `/unlink` | Remove this chat from your account. |
+| `/delete_my_data` | Delete your account in every app. |
+| `/language` | Choose the language. |
+| `/help` | Show help. |
+
+With the AI agent: tell the person that they can ask you to do these tasks:
+
+* Check the Collector and show the sites that it visits.
+* Find places, and make, change, pause, resume and delete saved searches.
+* Show the followed listings and their details. Stop following a listing, and follow it again.
+* Read the alerts. You read them only when the person asks, with the tool `alerts`.
+
+You tell the person what you do. To stop your access, the person asks the owner to remove the key. To add the bot later, call the tool `link_code`. Then the person sends `/link <code>` to the bot. If the bot already made a new account with `/start`, the person sends `/delete_my_data` first. That deletes only the new, empty account.
+
+### 14. Upkeep
 
 Tell the person:
 
 * To update the Collector, run `docker compose pull && docker compose up -d` in `~/olhio`.
 * To stop it, run `docker compose stop`. To start it again, run `docker compose up -d`.
-* If the logs show `reason=unpaired`, do step 6 again.
+* If the logs show `reason=unpaired`, do step 8 again.
 * If the Collector does not start after a restart of Docker Desktop, run `docker compose up -d --force-recreate`.
 
-### 14. Privacy (needs `BOT`)
+### 15. Privacy
 
-Tell the person: the owner runs the service and can see your saved searches and followed listings. The Collector runs on your computer. To delete your account in every app, send `/delete_my_data` to the bot.
+Tell the person: the owner runs the service and can see your saved searches and followed listings. The Collector runs on your computer. To delete your account in every app, send `/delete_my_data` to the bot, or ask this AI agent to call the tool `delete_my_data`. With the AI agent, then ask the owner to remove your key.
