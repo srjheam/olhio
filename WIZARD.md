@@ -91,8 +91,8 @@ Tell the person: open `https://t.me/<BOT without @>` and send `/start`. Then sen
    docker compose exec collector collector pair <code> <address>
    ```
 
-   The code works once, for 15 minutes. If it expired, the person sends `/pairing_code` again.
-4. Check: `docker compose exec collector collector health` exits with 0. Try again for up to one minute. Then the person sends `/status`. A warning about plugins or sites is correct until step 7. Any other warning is a problem.
+   If the pair succeeds, it prints nothing and exits with 0. The code works once, for 15 minutes, so never run `pair` two times with one code. If `pair` prints `refused` or the code expired, the person sends `/pairing_code` again.
+4. Check: `docker compose exec collector collector health` exits with 0. Until the Collector connects, it prints `the Collector is not ready: 503 Service Unavailable`. This does not mean that the pair failed. Try again for up to one minute. Then the person sends `/status`. A warning about plugins or sites is correct until step 7. Any other warning is a problem.
 
 ### 7. Plugins (needs `PLUGIN_PRIMARY_KEY`, `PLUGIN_BACKUP_KEY`)
 
@@ -103,7 +103,7 @@ docker compose exec collector collector repo add <PLUGIN_INDEX> <PLUGIN_PRIMARY_
 docker compose exec collector collector plugin install <names>
 ```
 
-After this, the plugins update by themselves.
+`repo add` prints nothing if it succeeds. `plugin install` takes one or more names, with spaces between them. For each plugin, it prints `installed <name> <version>`. After this, the plugins update by themselves.
 
 ### 8. Telegram use (needs `BOT`)
 
@@ -126,7 +126,7 @@ Tell the person the commands:
 
 With MCP, you (the agent) can read and make saved searches for the person. Ask if the person wants it. If yes:
 
-1. If `~/.ssh/olhio` exists, use it. Otherwise make a key: `ssh-keygen -t ed25519 -f ~/.ssh/olhio -N ''`. Never overwrite a key.
+1. If `~/.ssh/olhio` exists, use it. Otherwise make a key: `ssh-keygen -t ed25519 -f ~/.ssh/olhio -N '' -C olhio`. The `-C olhio` comment does not show the user name and the computer name of the person to the owner. Never overwrite a key.
 2. The code of the next step works for only 15 minutes. Tell the person to do the next two steps when the owner is online.
 3. The person sends `/link_code` to the bot.
 4. At once, the person sends the text of `~/.ssh/olhio.pub` and the code to `OWNER_CONTACT` in a private Telegram message. If the code expires first, do step 3 again.
@@ -138,14 +138,24 @@ With MCP, you (the agent) can read and make saved searches for the person. Ask i
    ssh-keygen -lf <file>
    ```
 
-   If the `SHA256:...` value is the same as `MCP_HOST_KEY`, ask the person, then run `cat <file> >> ~/.ssh/known_hosts`. If it is different, tell the person to ask the owner. In the two cases, run `rm <file>`. If it is different, stop after that.
+   If the `SHA256:...` value is the same as `MCP_HOST_KEY`, ask the person, then run `install -d -m 700 ~/.ssh && cat <file> >> ~/.ssh/known_hosts`. If `known_hosts` does not exist, `>>` makes it. If it is different, tell the person to ask the owner. In the two cases, run `rm <file>`. If it is different, stop after that.
 7. Add the server. In Claude Code, run this command. In another agent, add a stdio MCP server with the same `ssh` command.
 
    ```
    claude mcp add olhio -- ssh -T -i ~/.ssh/olhio <MCP_SSH>
    ```
 
-8. If necessary, restart the agent session. Call the tool `status`. It must answer with no error.
+8. A new MCP server works only after the agent session restarts. Restart it, then call the tool `status`. It must answer with no error, and `networkPaired` must be `true` if you did step 6.
+
+   If you cannot restart, do this check instead. It sends three JSON-RPC lines, keeps the input open for 10 seconds, and must print an answer to `status` with `networkPaired` `true`:
+
+   ```
+   { printf '%s\n' \
+     '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"check","version":"1"}}}' \
+     '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
+     '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"status","arguments":{}}}'
+     sleep 20; } | timeout 30 ssh -T -i ~/.ssh/olhio <MCP_SSH>
+   ```
 
 ### 10. Questions
 
