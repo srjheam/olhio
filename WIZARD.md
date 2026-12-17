@@ -7,13 +7,13 @@ You are an AI agent. A person pasted this file to you. Do the setup of Olhio wit
 ```
 PUBLIC_REPO        = https://github.com/srjheam/olhio
 COLLECTOR_IMAGE    = ghcr.io/srjheam/collector:latest
-BOT                = TODO
+BOT                = @olhio_bot
 PLUGIN_INDEX       = https://github.com/srjheam/olhio/releases/download/index
-PLUGIN_PRIMARY_KEY = TODO
-PLUGIN_BACKUP_KEY  = TODO
-MCP_SSH            = TODO
-MCP_HOST_KEY       = TODO   # SHA256 fingerprint of the ed25519 host key of the MCP_SSH host
-OWNER_CONTACT      = TODO
+PLUGIN_PRIMARY_KEY = kd0ZofOF8xq2AWSx5kz4aK5iA6iVeQOuiFGuDDmb3fY=
+PLUGIN_BACKUP_KEY  = Jymp+0UvccW/rRbs7tcLvQlM0DHLU/+pIp2WD7sNWCQ=
+MCP_SSH            = olhio-mcp@olhio.duckdns.org
+MCP_HOST_KEY       = SHA256:aBEO9TZH3CZageBReUp+PJWv0tLXf9Zo5rnn7F3oj0I # SHA256 fingerprint of the ed25519 host key of the MCP_SSH host
+OWNER_CONTACT      = @srjheam on Telegram
 PLATFORMS          = linux/amd64, linux/arm64
 ```
 

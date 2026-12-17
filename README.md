@@ -16,9 +16,9 @@ Olhio has a service that the owner runs, a Telegram bot, and your Collector. You
 | Name | Value |
 |---|---|
 | Collector image | `ghcr.io/srjheam/collector:latest` |
-| Plugin repository | `TODO` |
-| Primary public key | `TODO` |
-| Backup public key | `TODO` |
+| Plugin repository | `https://github.com/srjheam/olhio/releases/download/index` |
+| Primary public key | `kd0ZofOF8xq2AWSx5kz4aK5iA6iVeQOuiFGuDDmb3fY=` |
+| Backup public key | `Jymp+0UvccW/rRbs7tcLvQlM0DHLU/+pIp2WD7sNWCQ=` |
 
 The owner of the service fills the `TODO` values. Ask the owner when you see one.
 
